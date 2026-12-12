@@ -9,8 +9,8 @@ import { Bolt, Delete, DragHandle, Edit } from "../core/icons";
 import { TextInputLabel } from "../core/text-input-label";
 import { useCharLimit } from "@/hooks/use-char-limit";
 import { useTranslation } from "react-i18next";
-import { effectInvocationsSchema } from "@/schemas/story-data-schema";
-import { formatJson, getJsonEditorErrorMessage, parseJsonWithSchema } from "@/lib/json-editor";
+import type { EffectInvocation } from "@/entities/story-data";
+import { EffectInvocationsDialog } from "../dialogs/structured-json-dialog";
 import EffectLines from "./effect-lines";
 import ConditionLine from "./condition-line";
 import { cn } from "@/lib/utils";
@@ -58,14 +58,13 @@ export default function NodeAction({
 
   const [label, setLabel] = useState(initialLabel);
   const [condition, setCondition] = useState(action.condition ?? "");
-  const [effectsValue, setEffectsValue] = useState(formatJson(action.effects ?? []));
+  const [effectsValue, setEffectsValue] = useState<EffectInvocation[] | undefined>(action.effects);
+  const [effectsOpen, setEffectsOpen] = useState(false);
   const [editing, setEditing] = useState(noLabel);
   const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const dragControls = useDragControls();
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const effectsRef = useRef<HTMLTextAreaElement>(null);
 
   const { showCharLimit, valueTooLong } = useCharLimit(label, charLimit);
 
@@ -76,8 +75,7 @@ export default function NodeAction({
 
     setLabel(initialLabel);
     setCondition(action.condition ?? "");
-    setEffectsValue(formatJson(action.effects ?? []));
-    setError(null);
+    setEffectsValue(action.effects);
 
     setEditing(true);
     onEditStarted();
@@ -87,7 +85,6 @@ export default function NodeAction({
 
   function cancelEdit() {
     setEditing(false);
-    setError(null);
     onEditFinished();
 
     if (initialLabel.length) {
@@ -98,25 +95,9 @@ export default function NodeAction({
   }
 
   function commitEdit() {
-    try {
-      const trimmedEffects = effectsValue.trim();
-      const nextEffects = trimmedEffects.length
-        ? parseJsonWithSchema(trimmedEffects, effectInvocationsSchema)
-        : undefined;
-
-      setEditing(false);
-      setError(null);
-      onEditFinished();
-
-      updateAction?.({
-        ...action,
-        label,
-        condition: condition.trim() || undefined,
-        effects: nextEffects
-      });
-    } catch (error) {
-      setError(getJsonEditorErrorMessage(error));
-    }
+    setEditing(false);
+    onEditFinished();
+    updateAction({ ...action, label, condition: condition.trim() || undefined, effects: effectsValue });
   }
 
   function updateLabel(event: React.ChangeEvent<HTMLInputElement>) {
@@ -126,10 +107,6 @@ export default function NodeAction({
 
   function updateCondition(event: React.ChangeEvent<HTMLInputElement>) {
     setCondition(event.currentTarget.value);
-  }
-
-  function updateEffectsValue(event: React.ChangeEvent<HTMLTextAreaElement>) {
-    setEffectsValue(event.currentTarget.value);
   }
 
   function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
@@ -155,7 +132,6 @@ export default function NodeAction({
   }, []);
 
   useEffect(() => autoHeight(inputRef), [label]);
-  useEffect(() => autoHeight(effectsRef, 220), [editing, effectsValue]);
 
   const hoverEnabled = !interactionsDisabled && !dragging;
   const layoutTransition = dragging || interactionsDisabled
@@ -212,27 +188,18 @@ export default function NodeAction({
               onChange={updateCondition}
               className="mb-1 w-full rounded-md border border-slate-400 px-1.5 py-1"
             />
-            <TextInputLabel>
-              {t("Effects JSON")}
-            </TextInputLabel>
-            <textarea
-              defaultValue={effectsValue}
-              onChange={updateEffectsValue}
-              className="w-full rounded-md border border-slate-400 px-1.5 py-1 font-mono"
-              ref={effectsRef}
-              rows={4}
-            >
-            </textarea>
+            <div className="space-y-1">
+              <span className="text-xs font-bold opacity-50">{t("Effects")}</span>
+              <Button className="w-full cursor-pointer justify-between" onClick={() => setEffectsOpen(true)}>
+                {effectsValue?.length ?? 0} {t(effectsValue?.length === 1 ? "effect" : "effects")}
+                <Edit />
+              </Button>
+            </div>
             {showCharLimit &&
               <div className={`text-xs ${valueTooLong ? "text-red-500" : "opacity-50"}`}>
                 {label.length} / {charLimit}
               </div>
             }
-            {error && (
-              <div className="mt-1 text-xs text-red-500">
-                {error}
-              </div>
-            )}
             <div className="mt-1 flex gap-2">
               <Button
                 disabled={!label.length || valueTooLong}
@@ -319,6 +286,7 @@ export default function NodeAction({
           </div>
         </div>
       }
+      {effectsOpen && <EffectInvocationsDialog title={t("Effects")} value={effectsValue ?? []} onSave={next => setEffectsValue(next.length ? next : undefined)} onClose={() => setEffectsOpen(false)} />}
     </Reorder.Item>
   );
 }

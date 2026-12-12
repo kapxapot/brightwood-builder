@@ -13,11 +13,6 @@ import { Condition, Flag } from "../core/icons";
 import { useTranslation } from "react-i18next";
 import LanguageSelector from "../language-selector";
 import type { RedirectTrigger, StoryData } from "@/entities/story-data";
-import {
-  conditionDefinitionsSchema,
-  effectDefinitionsSchema,
-  stateInitSchema
-} from "@/schemas/story-data-schema";
 import EditableStateInput from "../node-parts/editable-state-input";
 import Button from "../core/button";
 import NodeTrigger from "../node-parts/node-trigger";
@@ -250,9 +245,8 @@ const StoryInfoNode = memo(function StoryInfoNode({ data, selected, dragging }: 
           emptyLabel={t("Initial data")}
           value={storyData?.init}
           defaultValue={{}}
-          schema={stateInitSchema}
+          kind="initial"
           readonly={editingOrDragging}
-          rowCount={7}
           summaryFormatter={value => formatCountSummary(
             Object.keys(value).length,
             t("variable"),
@@ -267,9 +261,8 @@ const StoryInfoNode = memo(function StoryInfoNode({ data, selected, dragging }: 
           emptyLabel={t("Condition definitions")}
           value={storyData?.conditions}
           defaultValue={{}}
-          schema={conditionDefinitionsSchema}
+          kind="conditions"
           readonly={editingOrDragging}
-          rowCount={7}
           summaryFormatter={value => formatCountSummary(
             Object.keys(value).length,
             t("condition"),
@@ -284,9 +277,8 @@ const StoryInfoNode = memo(function StoryInfoNode({ data, selected, dragging }: 
           emptyLabel={t("Effect definitions")}
           value={storyData?.effects}
           defaultValue={[]}
-          schema={effectDefinitionsSchema}
+          kind="definitions"
           readonly={editingOrDragging}
-          rowCount={8}
           summaryFormatter={value => formatCountSummary(
             value.length,
             t("effect"),

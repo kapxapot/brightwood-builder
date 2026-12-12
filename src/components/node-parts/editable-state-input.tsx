@@ -1,191 +1,55 @@
-import { useEffect, useRef, useState } from "react";
-import type { ZodType } from "zod";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { autoHeight, focus } from "@/lib/ref-operations";
-import { formatJson, getJsonEditorErrorMessage, parseJsonWithSchema } from "@/lib/json-editor";
+import type { EffectDefinition, InitValue } from "@/entities/story-data";
 import { cn } from "@/lib/utils";
-import Button from "../core/button";
+import { ConditionDefinitionsDialog, EffectDefinitionsDialog, InitialStateDialog } from "../dialogs/structured-json-dialog";
 import { Edit } from "../core/icons";
-import { TextInputLabel } from "../core/text-input-label";
 
 type Props<T> = {
   label: string;
   emptyLabel: string;
   value: T | undefined;
   defaultValue: T;
-  schema: ZodType<T>;
+  kind: "initial" | "conditions" | "definitions";
   readonly?: boolean;
-  rowCount?: number;
   summaryFormatter: (value: T) => string;
-  isEmptyValue?: (value: T | undefined) => boolean;
   onValueChanged: (value: T | undefined) => void;
   onEditStarted?: () => void;
   onEditFinished?: () => void;
 };
 
-function defaultIsEmptyValue<T>(value: T | undefined) {
-  if (value === undefined) {
-    return true;
-  }
-
-  if (Array.isArray(value)) {
-    return value.length === 0;
-  }
-
-  if (typeof value === "object" && value !== null) {
-    return Object.keys(value).length === 0;
-  }
-
-  return false;
-}
-
 export default function EditableStateInput<T>({
-  label,
-  emptyLabel,
-  value,
-  defaultValue,
-  schema,
-  readonly = false,
-  rowCount = 7,
-  summaryFormatter,
-  isEmptyValue = defaultIsEmptyValue,
-  onValueChanged,
-  onEditStarted,
-  onEditFinished
+  label, emptyLabel, value, defaultValue, kind, readonly = false,
+  summaryFormatter, onValueChanged, onEditStarted, onEditFinished
 }: Props<T>) {
   const { t } = useTranslation();
-
-  const [editedValue, setEditedValue] = useState(formatJson(value ?? defaultValue));
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const hasValue = value !== undefined && (Array.isArray(value) ? value.length > 0 : typeof value === "object" && value !== null ? Object.keys(value).length > 0 : true);
 
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  const hasValue = !isEmptyValue(value);
-  const editable = !readonly;
-  const displayText = hasValue && value
-    ? summaryFormatter(value)
-    : emptyLabel;
-
-  function startEdit() {
-    if (readonly) {
-      return;
-    }
-
-    setEditedValue(formatJson(value ?? defaultValue));
-    setError(null);
+  function open() {
+    if (readonly) return;
     setEditing(true);
     onEditStarted?.();
-
-    focus(inputRef);
   }
 
-  function cancelEdit() {
+  function close() {
     setEditing(false);
-    setError(null);
     onEditFinished?.();
   }
 
-  function commitEdit() {
-    try {
-      const trimmedValue = editedValue.trim();
-
-      if (!trimmedValue.length) {
-        onValueChanged(undefined);
-      } else {
-        const parsedValue = parseJsonWithSchema(trimmedValue, schema);
-        onValueChanged(isEmptyValue(parsedValue) ? undefined : parsedValue);
-      }
-
-      setEditing(false);
-      setError(null);
-      onEditFinished?.();
-    } catch (nextError) {
-      setError(getJsonEditorErrorMessage(nextError));
-    }
+  function save(nextValue: T) {
+    const empty = Array.isArray(nextValue) ? nextValue.length === 0 : typeof nextValue === "object" && nextValue !== null && Object.keys(nextValue).length === 0;
+    onValueChanged(empty ? undefined : nextValue);
   }
 
-  function updateEditedValue(event: React.ChangeEvent<HTMLTextAreaElement>) {
-    setEditedValue(event.currentTarget.value);
-  }
-
-  useEffect(() => {
-    if (editing) {
-      autoHeight(inputRef, 320);
-    }
-  }, [editing, editedValue]);
-
-  return (
-    <div>
-      {editing ? (
-        <div className="border border-black border-opacity-20 rounded-lg border-dashed bg-white p-1 text-sm nowheel">
-          <TextInputLabel>
-            {label}
-          </TextInputLabel>
-          <textarea
-            defaultValue={editedValue}
-            onChange={updateEditedValue}
-            className="w-full py-1 px-1.5 border border-slate-400 rounded-md font-mono"
-            ref={inputRef}
-            rows={rowCount}
-          >
-          </textarea>
-          {error && (
-            <div className="my-1 text-xs text-red-500">
-              {error}
-            </div>
-          )}
-          <div className="pt-1 flex gap-2">
-            <Button onClick={commitEdit}>
-              {t("Save")}
-            </Button>
-            <Button onClick={cancelEdit}>
-              {t("Cancel")}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div
-          className={cn(
-            "relative group text-sm",
-            editable ? "cursor-text" : ""
-          )}
-        >
-          {hasValue && (
-            <span className="text-xs opacity-50 font-bold ml-0.5">
-              {label}
-            </span>
-          )}
-          <div
-            className="border border-black border-opacity-20 rounded-lg border-dashed bg-white bg-opacity-50 px-2 py-1"
-            onClick={startEdit}
-          >
-            <span
-              className={cn(
-                "whitespace-pre-line break-words",
-                !hasValue ? "opacity-30" : ""
-              )}
-            >
-              {displayText}
-            </span>
-          </div>
-          {editable && (
-            <div
-              className={cn(
-                "absolute right-1 hidden group-hover:block",
-                hasValue ? "top-6" : "top-1"
-              )}
-            >
-              <Button
-                size="small"
-                onClick={startEdit}
-              >
-                <Edit />
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
+  return <div className="relative group text-sm">
+    {hasValue && <span className="ml-0.5 text-xs font-bold opacity-50">{label}</span>}
+    <button type="button" disabled={readonly} className={cn("flex w-full items-center justify-between gap-2 rounded-lg border border-dashed border-black/20 bg-white/50 px-2 py-1 text-left disabled:cursor-default", !readonly && "cursor-pointer hover:bg-white") } onClick={open} aria-label={`${t("Edit")} ${label}`}>
+      <span className={cn("whitespace-pre-line break-words", !hasValue && "opacity-30")}>{hasValue ? summaryFormatter(value as T) : emptyLabel}</span>
+      {!readonly && <Edit />}
+    </button>
+    {editing && kind === "initial" && <InitialStateDialog value={(value ?? defaultValue) as Record<string, InitValue>} onSave={next => save(next as T)} onClose={close} />}
+    {editing && kind === "conditions" && <ConditionDefinitionsDialog value={(value ?? defaultValue) as Record<string, string>} onSave={next => save(next as T)} onClose={close} />}
+    {editing && kind === "definitions" && <EffectDefinitionsDialog value={(value ?? defaultValue) as EffectDefinition[]} onSave={next => save(next as T)} onClose={close} />}
+  </div>;
 }

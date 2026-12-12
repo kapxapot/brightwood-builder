@@ -25,3 +25,4 @@ dist-ssr
 
 # Brightwood Builder-specific
 todo.txt
+/.tmp-chrome/

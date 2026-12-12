@@ -37,9 +37,25 @@
 6. When you append nodes, make sure that their ids go in the ascending order WITH NO GAPS.
 7. Don't create too long story branches, carefully plan to finish them by reaching final nodes. Loop the story branches to existing nodes if it makes sense.
 
+## Prose Style and Scene Clarity
+
+1. Write to convey the story, not to impress the reader. Use clear, direct language and common concrete words. A reader should understand each scene on the first reading.
+2. Keep the prose accessible while keeping events, motives, relationships, and consequences complex. Put complexity in what characters want, what they hide, the choices available, and the price of each outcome, not in ornate wording or obscure sentence construction.
+3. Every node must first establish the literal scene. Make clear where the player is, who is present, what physically happens, what new fact or consequence matters, and what problem or decision comes next. Do not substitute atmosphere or symbolism for this information.
+4. Use enough text to convey the scene. Most substantial narrative and decision nodes should contain 3-5 short sentences across 1-3 paragraphs. A simple transition or consequence may be shorter. Never pad a scene, but do not compress it into a cryptic caption.
+5. Prefer a clear sequence of action, reaction, information, and decision. When the player makes a choice, show its immediate result before introducing new exposition or another decision.
+6. Use figurative language sparingly. Most nodes need none; normally use no more than one metaphor, simile, or personification in a node. Keep it only when it makes the scene clearer or gives a major moment distinctive force.
+7. Avoid writing every line as an aphorism, dramatic trailer caption, riddle, or quotable conclusion. Allow plain connective sentences. Important moments stand out only when the surrounding prose is not constantly demanding attention.
+8. Do not make abstractions such as truth, mercy, memory, history, darkness, hunger, grief, or the city act like characters unless the story literally establishes that they can. Prefer the actual person, creature, institution, or force performing the action.
+9. Do not explain the moral or theme after the scene has already shown it. Show concrete consequences and let the reader interpret them. Remove a polished sentence if it adds no event, fact, character action, decision, or consequence.
+10. Introduce fantasy, political, technical, or historical terms through context. Normally introduce no more than one unexplained lore term in a scene, and show what it does or why it matters before relying on it in a choice.
+11. Write dialogue as speech from a person with a specific goal, background, and attitude. Characters may be intelligent or eloquent, but they should not all speak in the narrator's voice or deliver miniature poems, jokes, or lessons in every appearance.
+12. Make characters complex through conflicting loyalties, incomplete information, mistakes, and difficult tradeoffs. Do not use decorative ambiguity as a substitute for character depth.
+13. Before keeping a node, confirm that a reader can answer: Where am I? What just happened? Why does it matter? What can I do now? If any answer is unclear, revise the prose before adding style.
+
 ## Writing Tips
 
-1. Don't break sentences into several text lines (array items in the `text` property). Consider one text line as a paragraph not a sentence or a part of a sentence. But don't create too large paragraphs, 2-3 sentences is enough. Do not write long texts, 60-70 words per node maximum. I REPEAT NO MORE THAN 60-70 WORDS PER NODE.
+1. Don't break a sentence across several text lines (array items in the `text` property): each text line is a paragraph. Use 1-3 short paragraphs as needed for clarity. Most substantial narrative and decision nodes should use 3-5 short sentences and stay within 40-70 words total; a simple transition or immediate consequence may be shorter. Never exceed 70 words in a node.
 2. Try to use all node types but use `redirect` type only when something random happens in the story or there are different probabilities for different outcomes.
 3. Don't create `redirect` nodes with just one link, use `skip` node instead.
 4. When a `redirect` node resolves automatically, do not write its text like the player is being offered visible alternatives. If the prose says there are several paths, doors, plans, or options, the player must get matching `actions` and choose between them. If the branch should stay random or hidden, narrate the situation so the automatic outcome feels natural and the unseen alternatives stay unspoken.
@@ -83,4 +99,7 @@ Before generating or editing a story, check emoji choices against this list of g
 7. Check that scene changes have transition text instead of abrupt location or topic jumps.
 8. Check that every action has an explicit outcome beat before the following scene or next action node.
 9. Check that every hidden or automatic `redirect` node is written like an unseen outcome, not like a missing menu. If the text explicitly presents multiple alternatives, either convert that moment to an `action` node or rewrite the prose so the automatic branch stays invisible.
+10. Check every node for scene clarity: the location, present actors, physical event, important result, and immediate decision or direction must be understandable on the first reading.
+11. Check that atmosphere, metaphor, lore, and thematic commentary do not replace required plot information. Remove ornamental lines that add no event, fact, character action, decision, or consequence.
+12. Check that important characters have distinct motives and voices rather than sharing the same poetic, witty, or philosophical narrator voice.
 
