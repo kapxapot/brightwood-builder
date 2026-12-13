@@ -1,4 +1,5 @@
 import { forwardRef, PropsWithChildren, ReactNode, Ref } from "react";
+import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { Side } from "@/lib/types";
 
@@ -22,9 +23,11 @@ const ConditionalTooltip = forwardRef(({ tooltip, show, side, duration = 300, cl
           <TooltipTrigger asChild>
             {children}
           </TooltipTrigger>
-          <TooltipContent side={side}>
-            {tooltip}
-          </TooltipContent>
+          <TooltipPrimitive.Portal>
+            <TooltipContent side={side}>
+              {tooltip}
+            </TooltipContent>
+          </TooltipPrimitive.Portal>
         </Tooltip>
       </TooltipProvider>
     </div>

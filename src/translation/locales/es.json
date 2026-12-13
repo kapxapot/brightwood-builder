@@ -145,5 +145,10 @@
   "Add another variable to reference.": "Añade otra variable para crear una referencia.",
   "Choose another variable to reference.": "Selecciona otra variable como referencia.",
   "Referenced variables cannot be deleted.": "No se pueden eliminar las variables referenciadas.",
-  "Variable references cannot form a cycle.": "Las referencias entre variables no pueden formar ciclos."
+  "Variable references cannot form a cycle.": "Las referencias entre variables no pueden formar ciclos.",
+  "Unnamed effect": "Efecto sin nombre",
+  "Clear condition": "Borrar condición",
+  "Add statement": "Añadir instrucción",
+  "Each effect needs at least one statement.": "Cada efecto necesita al menos una instrucción.",
+  "Each effect needs at least one non-empty statement.": "Cada efecto necesita al menos una instrucción no vacía."
 }

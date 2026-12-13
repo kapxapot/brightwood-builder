@@ -145,5 +145,10 @@
   "Add another variable to reference.": "参照する別の変数を追加してください。",
   "Choose another variable to reference.": "参照する別の変数を選択してください。",
   "Referenced variables cannot be deleted.": "参照されている変数は削除できません。",
-  "Variable references cannot form a cycle.": "変数の参照で循環を作ることはできません。"
+  "Variable references cannot form a cycle.": "変数の参照で循環を作ることはできません。",
+  "Unnamed effect": "名前のない効果",
+  "Clear condition": "条件をクリア",
+  "Add statement": "命令文を追加",
+  "Each effect needs at least one statement.": "各効果には少なくとも1つの命令文が必要です。",
+  "Each effect needs at least one non-empty statement.": "各効果には空でない命令文が少なくとも1つ必要です。"
 }

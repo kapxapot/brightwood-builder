@@ -14,7 +14,7 @@ export type ConditionExpression = string;
 export type EffectDefinition = {
   name: EffectName;
   args?: StateKey | StateKey[];
-  conditions?: ConditionExpression | ConditionExpression[];
+  conditions?: ConditionExpression;
   statements: EffectStatement | EffectStatement[];
 };
 

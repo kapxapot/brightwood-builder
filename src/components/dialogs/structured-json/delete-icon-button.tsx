@@ -17,7 +17,7 @@ export function DeleteIconButton({ onClick, disabledReason }: { onClick: () => v
         onClick={onClick}
         aria-label={disabledReason ?? t("Delete")}
       >
-        <TrashIcon aria-hidden="true" className="h-5 w-5" />
+        <TrashIcon aria-hidden="true" className="size-5" />
       </Button>
     </span>
   </Tooltip>;

@@ -12,3 +12,17 @@
 
 - Define each React component in its own file, including private and single-use components. Do not define multiple React components in one file.
 <!-- END:component-file-agent-rules -->
+
+<!-- BEGIN:cross-project-story-contract-rules -->
+## Cross-project story contract rules
+
+- For every story engine or story schema change, update and verify both Brightwood Builder and main Brightwood in the same task.
+- Effect definitions have at most one optional `conditions` expression string. Combine checks with `&&`; do not use arrays for effect conditions.
+- Every effect definition needs at least one non-empty statement.
+<!-- END:cross-project-story-contract-rules -->
+
+<!-- BEGIN:tailwind-sizing-agent-rules -->
+## Tailwind sizing rules
+
+- When an element has equal width and height, use `size-*` instead of matching `h-*` and `w-*` classes.
+<!-- END:tailwind-sizing-agent-rules -->

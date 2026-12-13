@@ -8,7 +8,7 @@ const stateReferenceSchema = z.object({
 export const initValueSchema = z.union([valueSchema, stateReferenceSchema]);
 
 const effectNameSchema = z.string();
-const effectStatementSchema = z.string();
+const effectStatementSchema = z.string().refine(value => value.trim().length > 0, { message: "Statement cannot be empty." });
 
 export const conditionNameSchema = z.string();
 const conditionStatementSchema = z.string();
@@ -22,11 +22,9 @@ const redirectTriggerConditionSchema = z
 export const effectSchema = z.object({
   name: effectNameSchema,
   args: z.union([valueNameSchema, z.array(valueNameSchema)]).optional(),
-  conditions: z
-    .union([conditionNameSchema, z.array(conditionNameSchema)])
-    .optional(),
+  conditions: conditionNameSchema.optional(),
   statements: z
-    .union([effectStatementSchema, z.array(effectStatementSchema)]),
+    .union([effectStatementSchema, z.array(effectStatementSchema).min(1)]),
 });
 
 export const redirectTriggerSchema = z.object({

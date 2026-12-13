@@ -64,7 +64,7 @@ export function ConditionDefinitionsDialog({ value, onSave, onClose }: {
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <DialogFooter className="flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <AddButton onClick={addCondition}><PlusIcon aria-hidden="true" className="mr-2 h-4 w-4" />{t("Add condition")}</AddButton>
+        <AddButton onClick={addCondition}><PlusIcon aria-hidden="true" className="mr-2 size-4" />{t("Add condition")}</AddButton>
         <div className="flex justify-end gap-2">
           <Button variant="outline" className="cursor-pointer" onClick={onClose}>{t("Cancel")}</Button>
           <Button className="cursor-pointer" onClick={save}>{t("Save")}</Button>

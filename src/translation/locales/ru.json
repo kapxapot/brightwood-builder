@@ -145,5 +145,10 @@
   "Add another variable to reference.": "Добавьте другую переменную для ссылки.",
   "Choose another variable to reference.": "Выберите другую переменную для ссылки.",
   "Referenced variables cannot be deleted.": "Нельзя удалить переменную, на которую есть ссылка.",
-  "Variable references cannot form a cycle.": "Ссылки между переменными не должны образовывать циклы."
+  "Variable references cannot form a cycle.": "Ссылки между переменными не должны образовывать циклы.",
+  "Unnamed effect": "Эффект без имени",
+  "Clear condition": "Очистить условие",
+  "Add statement": "Добавить инструкцию",
+  "Each effect needs at least one statement.": "Для каждого эффекта нужна хотя бы одна инструкция.",
+  "Each effect needs at least one non-empty statement.": "Для каждого эффекта нужна хотя бы одна непустая инструкция."
 }

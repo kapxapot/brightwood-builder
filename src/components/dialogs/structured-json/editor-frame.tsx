@@ -14,13 +14,15 @@ export type FrameProps<T> = {
   onSave: (value: T) => void;
   onClose: () => void;
   renderEditor: (value: T, setValue: (value: T) => void) => React.ReactNode;
+  renderFooterAction?: (value: T, setValue: (value: T) => void) => React.ReactNode;
   validate?: (value: T) => string | null;
 };
 
-export function EditorFrame<T>({ title, description, value, schema, onSave, onClose, renderEditor, validate }: FrameProps<T>) {
+export function EditorFrame<T>({ title, description, value, schema, onSave, onClose, renderEditor, renderFooterAction, validate }: FrameProps<T>) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
+  const updateDraft = (nextValue: T) => { setDraft(nextValue); setError(null); };
 
   function save() {
     try {
@@ -44,12 +46,15 @@ export function EditorFrame<T>({ title, description, value, schema, onSave, onCl
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-          <EditorSelectScope>{renderEditor(draft, nextValue => { setDraft(nextValue); setError(null); })}</EditorSelectScope>
+          <EditorSelectScope>{renderEditor(draft, updateDraft)}</EditorSelectScope>
         </div>
         {error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <DialogFooter className="gap-2 border-t pt-4">
-          <Button type="button" variant="outline" className="cursor-pointer" onClick={onClose}>{t("Cancel")}</Button>
-          <Button type="button" className="cursor-pointer" onClick={save}>{t("Save")}</Button>
+        <DialogFooter className={renderFooterAction ? "flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between" : "gap-2 border-t pt-4"}>
+          {renderFooterAction?.(draft, updateDraft)}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" className="cursor-pointer" onClick={onClose}>{t("Cancel")}</Button>
+            <Button type="button" className="cursor-pointer" onClick={save}>{t("Save")}</Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

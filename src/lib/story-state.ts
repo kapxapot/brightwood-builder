@@ -434,15 +434,15 @@ export function validateStoryStateModel(
   }
 
   for (const effect of effectDefinitions) {
-    for (const condition of toArray(effect.conditions)) {
+    if (effect.conditions !== undefined) {
       try {
-        parseConditionReferenceOrExpression(condition, storyData);
+        parseConditionReferenceOrExpression(effect.conditions, storyData);
       } catch (error) {
         addIssue(
           storyInfoNodeId,
           formatError(
             error,
-            `Effect "${effect.name}" has invalid condition "${condition}".`
+            `Effect "${effect.name}" has invalid condition "${effect.conditions}".`
           )
         );
       }
@@ -763,10 +763,8 @@ function applyNamedEffectInvocation(
     effectStack: [...context.effectStack, name],
   };
 
-  for (const condition of toArray(definition.conditions)) {
-    if (!evaluateConditionWithContext(condition, scopedContext)) {
-      return;
-    }
+  if (definition.conditions && !evaluateConditionWithContext(definition.conditions, scopedContext)) {
+    return;
   }
 
   for (const statement of toArray(definition.statements)) {
@@ -876,8 +874,9 @@ function evaluateExpression(
 
     case "binary": {
       const left = evaluateExpression(expression.left, context);
-      const right = evaluateExpression(expression.right, context);
       const { operator } = expression;
+      if (operator === "&&" && !asBoolean(left)) return false;
+      const right = evaluateExpression(expression.right, context);
 
       switch (operator) {
         case "||":
