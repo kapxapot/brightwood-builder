@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { inputClass } from "./styles";
 
-export function AutoExpandingTextarea({ value, onChange, id, className = "" }: { value: string; onChange: (value: string) => void; id?: string; className?: string }) {
+export function AutoExpandingTextarea({ value, onChange, id, ariaLabel, placeholder, className = "" }: { value: string; onChange: (value: string) => void; id?: string; ariaLabel?: string; placeholder?: string; className?: string }) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
@@ -22,6 +22,8 @@ export function AutoExpandingTextarea({ value, onChange, id, className = "" }: {
   return <textarea
     ref={ref}
     id={id}
+    aria-label={ariaLabel}
+    placeholder={placeholder}
     rows={1}
     className={inputClass + " min-h-[38px] resize-none overflow-hidden " + className}
     value={value}

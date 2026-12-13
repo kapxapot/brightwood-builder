@@ -45,10 +45,6 @@ export const storyDataSchema = z.object({
   redirectTriggers: redirectTriggersSchema.optional(),
 });
 
-const effectInvocationObjectSchema = z.object({
-  name: effectNameSchema,
-  args: z.array(valueSchema).optional(),
-});
 
 const effectInvocationStringSchema = z.string().transform((rawValue, context) => {
   const value = rawValue.trim();
@@ -64,9 +60,6 @@ const effectInvocationStringSchema = z.string().transform((rawValue, context) =>
   return value;
 });
 
-export const effectInvocationSchema = z.union([
-  effectInvocationObjectSchema,
-  effectInvocationStringSchema,
-]);
+export const effectInvocationSchema = effectInvocationStringSchema;
 
 export const effectInvocationsSchema = z.array(effectInvocationSchema);

@@ -1,5 +1,7 @@
 # Brightwood Runtime Effect Syntax Alignment Spec
 
+> Current contract: effect entries in `entryEffects`, `action.effects`, and `link.effects` are non-empty strings only. Object-form examples below describe older behavior and are no longer valid.
+
 ## Goal
 
 Align the `../brightwood` story runtime with the current builder story format so runtime execution accepts the newer state and effect syntax already used in builder-authored stories.

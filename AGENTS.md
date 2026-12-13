@@ -19,6 +19,7 @@
 - For every story engine or story schema change, update and verify both Brightwood Builder and main Brightwood in the same task.
 - Effect definitions have at most one optional `conditions` expression string. Combine checks with `&&`; do not use arrays for effect conditions.
 - Every effect definition needs at least one non-empty statement.
+- Effect invocations in `entryEffects`, `action.effects`, and redirect `link.effects` are non-empty strings. Use call syntax such as `hit(1)` for named effects with arguments.
 <!-- END:cross-project-story-contract-rules -->
 
 <!-- BEGIN:tailwind-sizing-agent-rules -->

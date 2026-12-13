@@ -34,9 +34,4 @@ export type StoryData = {
   redirectTriggers?: RedirectTrigger[];
 };
 
-export type EffectInvocationObject = {
-  name: EffectName;
-  args?: StateValue[];
-};
-
-export type EffectInvocation = EffectInvocationObject | EffectStatement;
+export type EffectInvocation = EffectStatement;

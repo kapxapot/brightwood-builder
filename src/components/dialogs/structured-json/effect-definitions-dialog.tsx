@@ -1,17 +1,18 @@
 import { useRef, useState } from "react";
+import { useReactFlow } from "reactflow";
 import { useTranslation } from "react-i18next";
 import { ChevronRightIcon, PlusIcon } from "@heroicons/react/24/outline";
 import type { EffectDefinition } from "@/entities/story-data";
+import type { GraphNode } from "@/entities/story-node";
+import { getStoryCodeContext } from "@/lib/story-code-context";
 import { effectDefinitionsSchema } from "@/schemas/story-data-schema";
+import { getConditionExpressionError, getIdentifierSyntaxError, getStatementValidationError } from "@/lib/story-state";
 import { inputClass } from "./styles";
-import { moved } from "./helpers";
 import { AddButton } from "./add-button";
 import { ClearableConditionField } from "./clearable-condition-field";
 import { ArgumentTagsField } from "./argument-tags-field";
 import { EditorFrame } from "./editor-frame";
-import { EmptyMessage } from "./empty-message";
 import { Field } from "./field";
-import { MoveButtons } from "./move-buttons";
 import { RemoveButton } from "./remove-button";
 import { StatementListField } from "./statement-list-field";
 
@@ -21,7 +22,8 @@ export function EffectDefinitionsDialog({ value, onSave, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState<Set<number>>(() => new Set());
+  const { getNodes } = useReactFlow<GraphNode>();
+  const [expanded, setExpanded] = useState<Set<number>>(() => new Set(value.length === 0 ? [0] : []));
   const listRef = useRef<HTMLDivElement>(null);
 
   function toggle(index: number) {
@@ -29,19 +31,6 @@ export function EffectDefinitionsDialog({ value, onSave, onClose }: {
       const next = new Set(current);
       if (next.has(index)) next.delete(index);
       else next.add(index);
-      return next;
-    });
-  }
-
-  function move(items: EffectDefinition[], setItems: (value: EffectDefinition[]) => void, index: number, direction: -1 | 1) {
-    setItems(moved(items, index, direction));
-    setExpanded(current => {
-      const next = new Set<number>();
-      for (const openIndex of current) {
-        if (openIndex === index) next.add(index + direction);
-        else if (openIndex === index + direction) next.add(index);
-        else next.add(openIndex);
-      }
       return next;
     });
   }
@@ -61,21 +50,44 @@ export function EffectDefinitionsDialog({ value, onSave, onClose }: {
   return <EditorFrame
     title={t("Effect definitions")}
     description={t("Define reusable effects and their statements.")}
-    value={value}
+    value={value.length ? [...value].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })) : [{ name: "", statements: [""] }]}
+    initialFocusSelector={value.length === 0 ? "[data-effect-name]" : undefined}
     schema={effectDefinitionsSchema}
     onSave={onSave}
     onClose={onClose}
     validate={items => {
+      if (items.length === 0) return "At least one item is required.";
       const names = items.map(item => item.name.trim());
       if (names.some(name => !name)) return "Every effect needs a name.";
       if (new Set(items.map(item => item.name)).size !== names.length) return "Effect names must be unique.";
-      return items.some(item => {
+      const { state, storyData } = getStoryCodeContext(getNodes(), { effects: items });
+      for (const item of items) {
+        const nameError = getIdentifierSyntaxError(item.name);
+        if (nameError) return `${item.name}: ${nameError}`;
+        const parameters = item.args === undefined ? [] : Array.isArray(item.args) ? item.args : [item.args];
+        for (const [index, parameter] of parameters.entries()) {
+          const parameterError = getIdentifierSyntaxError(parameter);
+          if (parameterError) return `${item.name}, ${t("Parameter")} ${index + 1}: ${parameterError}`;
+        }
+        if (new Set(parameters).size !== parameters.length) return item.name + ": Parameter names must be unique.";
+        const conflictingParameter = parameters.find(parameter => Object.hasOwn(state, parameter));
+        if (conflictingParameter) return item.name + ": Parameter \"" + conflictingParameter + "\" conflicts with a story variable.";
+        if (item.conditions?.trim()) {
+          const syntaxError = getConditionExpressionError(item.conditions, state, storyData, parameters);
+          if (syntaxError) return `${item.name}: ${syntaxError}`;
+        }
         const statements = Array.isArray(item.statements) ? item.statements : [item.statements];
-        return statements.length === 0 || statements.some(statement => !statement.trim());
-      }) ? "Each effect needs at least one non-empty statement." : null;
+        if (statements.length === 0 || statements.some(statement => !statement.trim())) {
+          return "Each effect needs at least one non-empty statement.";
+        }
+        for (const [index, statement] of statements.entries()) {
+          const syntaxError = getStatementValidationError(statement, state, storyData, parameters);
+          if (syntaxError) return `${item.name}, ${t("Statement")} ${index + 1}: ${syntaxError}`;
+        }
+      }
+      return null;
     }}
     renderEditor={(items, setItems) => <div ref={listRef} className="space-y-3">
-      {items.length === 0 && <EmptyMessage>{t("No effects defined yet.")}</EmptyMessage>}
       {items.map((item, index) => {
         const update = (next: EffectDefinition) => setItems(items.map((current, i) => i === index ? next : current));
         const isExpanded = expanded.has(index);
@@ -86,12 +98,11 @@ export function EffectDefinitionsDialog({ value, onSave, onClose }: {
               <span className="truncate text-sm font-semibold">{item.name.trim() || t("Unnamed effect")}</span>
             </button>
             <div className="flex shrink-0 gap-1">
-              <MoveButtons index={index} count={items.length} onMove={direction => move(items, setItems, index, direction)} />
-              <RemoveButton onClick={() => remove(items, setItems, index)} />
+              <RemoveButton onClick={() => remove(items, setItems, index)} disabledReason={items.length === 1 ? t("At least one item is required.") : undefined} />
             </div>
           </div>
           {isExpanded && <div className="space-y-3 pb-2 pt-2">
-            <Field label={t("Name")}><input data-effect-name={index} className={inputClass} value={item.name} onChange={event => update({ ...item, name: event.target.value })} /></Field>
+            <Field label={t("Name")}><input data-effect-name={index} className={inputClass} value={item.name} placeholder={t("e.g. heal")} onChange={event => update({ ...item, name: event.target.value })} /></Field>
             <ArgumentTagsField value={item.args} onChange={args => update({ ...item, args })} />
             <ClearableConditionField value={item.conditions ?? ""} onChange={condition => update({ ...item, conditions: condition || undefined })} />
             <StatementListField value={item.statements} onChange={statements => update({ ...item, statements })} />

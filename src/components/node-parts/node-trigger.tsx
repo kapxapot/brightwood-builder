@@ -3,11 +3,15 @@ import type { ReorderListItem } from "@/lib/reorder-items";
 import { autoHeight, focus } from "@/lib/ref-operations";
 import { cn } from "@/lib/utils";
 import { Reorder, useDragControls } from "framer-motion";
+import { useReactFlow } from "reactflow";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "../core/button";
 import { Condition, Delete, DragHandle, Edit } from "../core/icons";
 import { TextInputLabel } from "../core/text-input-label";
+import { getConditionExpressionError } from "@/lib/story-state";
+import { getStoryCodeContext } from "@/lib/story-code-context";
+import type { GraphNode } from "@/entities/story-node";
 import ConditionLine from "./condition-line";
 import HandleOut from "./handle-out";
 import NodeRef from "./node-ref";
@@ -44,7 +48,9 @@ export default function NodeTrigger({
   onEditFinished
 }: Props) {
   const { t } = useTranslation();
+  const { getNodes } = useReactFlow<GraphNode>();
   const [condition, setCondition] = useState(trigger.condition ?? "");
+  const [conditionError, setConditionError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragControls = useDragControls();
@@ -59,6 +65,7 @@ export default function NodeTrigger({
     }
 
     setCondition(trigger.condition ?? "");
+    setConditionError(null);
     setEditing(true);
     onEditStarted();
 
@@ -84,6 +91,10 @@ export default function NodeTrigger({
       return;
     }
 
+    const { state, storyData } = getStoryCodeContext(getNodes());
+    const syntaxError = getConditionExpressionError(trimmedCondition, state, storyData);
+    if (syntaxError) { setConditionError(syntaxError); return; }
+
     draftTriggerRef.current = false;
     setEditing(false);
     onEditFinished();
@@ -96,6 +107,7 @@ export default function NodeTrigger({
 
   function updateCondition(event: React.ChangeEvent<HTMLInputElement>) {
     setCondition(event.currentTarget.value);
+    setConditionError(null);
   }
 
   function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
@@ -166,10 +178,13 @@ export default function NodeTrigger({
             <input
               type="text"
               defaultValue={condition}
+              placeholder={t("e.g. health > 0")}
               onChange={updateCondition}
+              aria-invalid={!!conditionError}
               className="w-full rounded-md border border-slate-400 px-1.5 py-1"
               ref={inputRef}
             />
+            {conditionError && <p role="alert" className="mb-1 mt-2 text-xs text-red-600">{conditionError}</p>}
             <div className="mt-2 flex gap-2">
               <Button onClick={commitEdit} disabled={editedConditionIsEmpty}>
                 {t("Save")}

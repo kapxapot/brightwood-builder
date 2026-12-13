@@ -1,5 +1,5 @@
 import { DeleteIconButton } from "./delete-icon-button";
 
-export function RemoveButton({ onClick }: { onClick: () => void }) {
-  return <DeleteIconButton onClick={onClick} />;
+export function RemoveButton({ onClick, disabledReason }: { onClick: () => void; disabledReason?: string }) {
+  return <DeleteIconButton onClick={onClick} disabledReason={disabledReason} />;
 }

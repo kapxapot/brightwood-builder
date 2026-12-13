@@ -82,10 +82,6 @@ type StatementNode =
   | { type: "assign"; key: string; value: ExpressionNode }
   | { type: "invoke"; name: string; args: ExpressionNode[] };
 
-type EffectInvocationValidationTarget =
-  | { kind: "value"; value: StateValue }
-  | { kind: "expression"; value: ExpressionNode };
-
 type EvaluationContext = {
   state: StoryState;
   storyData?: StoryData;
@@ -369,7 +365,7 @@ export function applyEffectInvocations(
   };
 
   for (const effect of effects) {
-    applyEffectInvocation(effect, context);
+    executeStatement(parseEffectInvocationStatement(effect), context);
   }
 
   return nextState;
@@ -469,60 +465,22 @@ export function validateStoryStateModel(
     location: string
   ) => {
     for (const effect of effectInvocations ?? []) {
-      if (typeof effect === "string") {
-        try {
-          const statement = parseEffectInvocationStatement(effect);
-
-          if (statement.type === "assign") {
-            continue;
-          }
-
-          validateEffectInvocationTarget(
-            statement.name,
-            statement.args.length,
-            location,
-            statement.args[0]
-              ? { kind: "expression", value: statement.args[0] }
-              : undefined,
-            statement.args[1]
-              ? { kind: "expression", value: statement.args[1] }
-              : undefined,
-            storyData
-          );
-        } catch (error) {
-          addIssue(
-            nodeId,
-            formatError(
-              error,
-              `${location} has invalid effect invocation "${effect}".`
-            )
-          );
-        }
-
-        continue;
-      }
-
-      const actualArgs = effect.args ?? [];
       try {
+        const statement = parseEffectInvocationStatement(effect);
+        if (statement.type === "assign") continue;
+
         validateEffectInvocationTarget(
-          effect.name,
-          actualArgs.length,
+          statement.name,
+          statement.args.length,
           location,
-          actualArgs[0] !== undefined
-            ? { kind: "value", value: actualArgs[0] }
-            : undefined,
-          actualArgs[1] !== undefined
-            ? { kind: "value", value: actualArgs[1] }
-            : undefined,
+          statement.args[0],
+          statement.args[1],
           storyData
         );
       } catch (error) {
         addIssue(
           nodeId,
-          formatError(
-            error,
-            `${location} has invalid effect invocation "${effect.name}".`
-          )
+          formatError(error, `${location} has invalid effect invocation "${effect}".`)
         );
       }
     }
@@ -598,8 +556,8 @@ function validateEffectInvocationTarget(
   effectName: string,
   actualArgCount: number,
   location: string,
-  firstArg?: EffectInvocationValidationTarget,
-  secondArg?: EffectInvocationValidationTarget,
+  firstArg?: ExpressionNode,
+  secondArg?: ExpressionNode,
   storyData?: StoryData
 ) {
   if (builtInEffectNames.has(effectName)) {
@@ -610,17 +568,7 @@ function validateEffectInvocationTarget(
         );
       }
 
-      if (firstArg?.kind === "value" && typeof firstArg.value !== "string") {
-        throw new Error(
-          `${location} calls built-in effect "${effectName}" with a non-string key argument.`
-        );
-      }
-
-      if (
-        firstArg?.kind === "expression" &&
-        firstArg.value.type === "literal" &&
-        typeof firstArg.value.value !== "string"
-      ) {
+      if (firstArg?.type === "literal" && typeof firstArg.value !== "string") {
         throw new Error(
           `${location} calls built-in effect "${effectName}" with a non-string literal key argument.`
         );
@@ -669,59 +617,23 @@ function parseConditionReferenceOrExpression(
 }
 
 function validateLogToneTarget(
-  target: EffectInvocationValidationTarget | undefined,
+  target: ExpressionNode | undefined,
   location: string,
   effectName: string
 ) {
-  if (!target) {
-    return;
-  }
+  if (target?.type !== "literal") return;
 
-  if (target.kind === "value") {
-    if (typeof target.value !== "string") {
-      throw new Error(
-        `${location} calls built-in effect "${effectName}" with a non-string tone argument.`
-      );
-    }
-
-    if (!storyEffectLogTones.has(target.value as StoryEffectLogTone)) {
-      throw new Error(
-        `${location} calls built-in effect "${effectName}" with unsupported tone "${target.value}".`
-      );
-    }
-
-    return;
-  }
-
-  if (
-    target.value.type === "literal" &&
-    typeof target.value.value !== "string"
-  ) {
+  if (typeof target.value !== "string") {
     throw new Error(
       `${location} calls built-in effect "${effectName}" with a non-string literal tone argument.`
     );
   }
 
-  if (
-    target.value.type === "literal" &&
-    !storyEffectLogTones.has(target.value.value as StoryEffectLogTone)
-  ) {
+  if (!storyEffectLogTones.has(target.value as StoryEffectLogTone)) {
     throw new Error(
-      `${location} calls built-in effect "${effectName}" with unsupported tone "${target.value.value}".`
+      `${location} calls built-in effect "${effectName}" with unsupported tone "${target.value}".`
     );
   }
-}
-
-function applyEffectInvocation(
-  invocation: EffectInvocation,
-  context: EvaluationContext
-) {
-  if (typeof invocation === "string") {
-    executeStatement(parseEffectInvocationStatement(invocation), context);
-    return;
-  }
-
-  applyNamedEffectInvocation(invocation.name, invocation.args ?? [], context);
 }
 
 function applyNamedEffectInvocation(
@@ -989,6 +901,15 @@ function parseExpression(input: string): ExpressionNode {
   expressionCache.set(input, expression);
 
   return expression;
+}
+
+export function getExpressionSyntaxError(expression: string): string | null {
+  try {
+    parseExpression(expression);
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : "Invalid expression.";
+  }
 }
 
 function parseStatement(input: string): StatementNode {
@@ -1297,6 +1218,118 @@ function formatError(error: unknown, fallbackMessage: string): string {
   }
 
   return fallbackMessage;
+}
+
+function isBooleanConditionRoot(expression: ExpressionNode): boolean {
+  if (expression.type === "literal") return typeof expression.value === "boolean";
+  if (expression.type === "identifier") return true;
+  if (expression.type === "unary") return expression.operator === "!";
+  if (expression.type === "call") return !(expression.name in builtInFunctions);
+  return !["+", "-", "*", "/", "%"].includes(expression.operator);
+}
+
+type CodeSymbols = {
+  variables: ReadonlySet<string>;
+  conditions: ReadonlySet<string>;
+  effects: ReadonlySet<string>;
+};
+
+function getCodeSymbols(state: StoryState, storyData: StoryData = {}, localVariables: readonly string[] = []): CodeSymbols {
+  return {
+    variables: new Set([...Object.keys(state), ...localVariables]),
+    conditions: new Set(Object.keys(storyData.conditions ?? {})),
+    effects: new Set((storyData.effects ?? []).map(effect => effect.name)),
+  };
+}
+
+function getExpressionReferenceError(expression: ExpressionNode, symbols: CodeSymbols): string | null {
+  if (expression.type === "literal") return null;
+  if (expression.type === "identifier") {
+    return symbols.variables.has(expression.name) || symbols.conditions.has(expression.name)
+      ? null
+      : `Unknown variable "${expression.name}".`;
+  }
+  if (expression.type === "unary") return getExpressionReferenceError(expression.operand, symbols);
+  if (expression.type === "binary") {
+    return getExpressionReferenceError(expression.left, symbols)
+      ?? getExpressionReferenceError(expression.right, symbols);
+  }
+  if (!(expression.name in builtInFunctions) && !symbols.conditions.has(expression.name)) {
+    return `Unknown function or condition "${expression.name}".`;
+  }
+  if (symbols.conditions.has(expression.name) && expression.args.length > 0) {
+    return `Condition "${expression.name}" does not accept arguments.`;
+  }
+  for (const arg of expression.args) {
+    const error = getExpressionReferenceError(arg, symbols);
+    if (error) return error;
+  }
+  return null;
+}
+
+export function getConditionExpressionError(condition: string, state: StoryState, storyData?: StoryData, localVariables: readonly string[] = []): string | null {
+  try {
+    const expression = parseExpression(condition);
+    const referenceError = getExpressionReferenceError(expression, getCodeSymbols(state, storyData, localVariables));
+    if (referenceError) return referenceError;
+    return isBooleanConditionRoot(expression) ? null : "Condition must be a Boolean expression.";
+  } catch (error) {
+    return error instanceof Error ? error.message : "Invalid condition.";
+  }
+}
+
+export function getStatementSyntaxError(statement: string): string | null {
+  try {
+    parseStatement(statement);
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : "Invalid statement.";
+  }
+}
+
+export function getIdentifierSyntaxError(name: string): string | null {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && name !== "true" && name !== "false"
+    ? null
+    : "Use a name that starts with a letter or underscore and contains only letters, digits, or underscores.";
+}
+
+export function getEffectInvocationSyntaxError(effect: string): string | null {
+  try {
+    parseEffectInvocationStatement(effect);
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : "Invalid effect invocation.";
+  }
+}
+
+function getStatementReferenceError(statement: StatementNode, symbols: CodeSymbols): string | null {
+  if (statement.type === "assign") return getExpressionReferenceError(statement.value, symbols);
+  if (!builtInEffectNames.has(statement.name) && !symbols.effects.has(statement.name)) {
+    return `Unknown effect "${statement.name}".`;
+  }
+  for (const arg of statement.args) {
+    const error = getExpressionReferenceError(arg, symbols);
+    if (error) return error;
+  }
+  return null;
+}
+
+export function getStatementValidationError(statement: string, state: StoryState, storyData?: StoryData, localVariables: readonly string[] = []): string | null {
+  try {
+    const parsed = parseStatement(statement);
+    return getStatementReferenceError(parsed, getCodeSymbols(state, storyData, localVariables));
+  } catch (error) {
+    return error instanceof Error ? error.message : "Invalid statement.";
+  }
+}
+
+export function getEffectInvocationValidationError(effect: string, state: StoryState, storyData?: StoryData): string | null {
+  try {
+    const parsed = parseEffectInvocationStatement(effect);
+    return getStatementReferenceError(parsed, getCodeSymbols(state, storyData));
+  } catch (error) {
+    return error instanceof Error ? error.message : "Invalid effect invocation.";
+  }
 }
 
 class ExpressionParser {

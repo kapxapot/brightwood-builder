@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ZodType } from "zod";
 import { getJsonEditorErrorMessage } from "@/lib/json-editor";
@@ -16,10 +16,12 @@ export type FrameProps<T> = {
   renderEditor: (value: T, setValue: (value: T) => void) => React.ReactNode;
   renderFooterAction?: (value: T, setValue: (value: T) => void) => React.ReactNode;
   validate?: (value: T) => string | null;
+  initialFocusSelector?: string;
 };
 
-export function EditorFrame<T>({ title, description, value, schema, onSave, onClose, renderEditor, renderFooterAction, validate }: FrameProps<T>) {
+export function EditorFrame<T>({ title, description, value, schema, onSave, onClose, renderEditor, renderFooterAction, validate, initialFocusSelector }: FrameProps<T>) {
   const { t } = useTranslation();
+  const contentRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const updateDraft = (nextValue: T) => { setDraft(nextValue); setError(null); };
@@ -40,12 +42,12 @@ export function EditorFrame<T>({ title, description, value, schema, onSave, onCl
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent className="flex max-h-[min(85vh,800px)] w-[calc(100vw-2rem)] max-w-2xl flex-col gap-4 p-5 sm:p-6" onPointerDown={event => event.stopPropagation()}>
+      <DialogContent ref={contentRef} className="flex max-h-[min(85vh,800px)] w-[calc(100vw-2rem)] max-w-2xl flex-col gap-4 p-5 sm:p-6" onOpenAutoFocus={event => { if (initialFocusSelector) { event.preventDefault(); contentRef.current?.querySelector<HTMLElement>(initialFocusSelector)?.focus(); } }} onPointerDown={event => event.stopPropagation()}>
         <DialogHeader className="pr-7">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-1">
           <EditorSelectScope>{renderEditor(draft, updateDraft)}</EditorSelectScope>
         </div>
         {error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}

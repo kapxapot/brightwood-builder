@@ -1,4 +1,5 @@
 import { Reorder, useDragControls } from "framer-motion";
+import { useReactFlow } from "reactflow";
 import { useEffect, useRef, useState } from "react";
 import type { Action } from "../../entities/story-node";
 import NodeRef from "./node-ref";
@@ -12,6 +13,9 @@ import { useTranslation } from "react-i18next";
 import type { EffectInvocation } from "@/entities/story-data";
 import { EffectInvocationsDialog } from "../dialogs/structured-json-dialog";
 import EffectLines from "./effect-lines";
+import { getConditionExpressionError } from "@/lib/story-state";
+import { getStoryCodeContext } from "@/lib/story-code-context";
+import type { GraphNode } from "@/entities/story-node";
 import ConditionLine from "./condition-line";
 import { cn } from "@/lib/utils";
 import type { ReorderListItem } from "@/lib/reorder-items";
@@ -52,12 +56,14 @@ export default function NodeAction({
   onEditFinished
 }: Props) {
   const { t } = useTranslation();
+  const { getNodes } = useReactFlow<GraphNode>();
 
   const initialLabel = action.label;
   const noLabel = !initialLabel.length;
 
   const [label, setLabel] = useState(initialLabel);
   const [condition, setCondition] = useState(action.condition ?? "");
+  const [conditionError, setConditionError] = useState<string | null>(null);
   const [effectsValue, setEffectsValue] = useState<EffectInvocation[] | undefined>(action.effects);
   const [effectsOpen, setEffectsOpen] = useState(false);
   const [editing, setEditing] = useState(noLabel);
@@ -75,6 +81,7 @@ export default function NodeAction({
 
     setLabel(initialLabel);
     setCondition(action.condition ?? "");
+    setConditionError(null);
     setEffectsValue(action.effects);
 
     setEditing(true);
@@ -95,6 +102,9 @@ export default function NodeAction({
   }
 
   function commitEdit() {
+    const { state, storyData } = getStoryCodeContext(getNodes());
+    const syntaxError = condition.trim() ? getConditionExpressionError(condition.trim(), state, storyData) : null;
+    if (syntaxError) { setConditionError(syntaxError); return; }
     setEditing(false);
     onEditFinished();
     updateAction({ ...action, label, condition: condition.trim() || undefined, effects: effectsValue });
@@ -107,6 +117,7 @@ export default function NodeAction({
 
   function updateCondition(event: React.ChangeEvent<HTMLInputElement>) {
     setCondition(event.currentTarget.value);
+    setConditionError(null);
   }
 
   function handlePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
@@ -185,9 +196,12 @@ export default function NodeAction({
             <input
               type="text"
               defaultValue={condition}
+              placeholder={t("e.g. health > 0")}
               onChange={updateCondition}
+              aria-invalid={!!conditionError}
               className="mb-1 w-full rounded-md border border-slate-400 px-1.5 py-1"
             />
+            {conditionError && <p role="alert" className="mb-1 mt-2 text-xs text-red-600">{conditionError}</p>}
             <div className="space-y-1">
               <span className="text-xs font-bold opacity-50">{t("Effects")}</span>
               <Button className="w-full cursor-pointer justify-between" onClick={() => setEffectsOpen(true)}>
