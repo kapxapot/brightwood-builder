@@ -98,10 +98,16 @@ function applyContext(
 ): StoryGraph {
   const storyKey = uuid();
   const nodes = storyGraph.nodes.map(node => {
-    const data = node.data;
+    let data = node.data;
 
     if (data.type === "storyInfo") {
-      data.storyKey = storyKey;
+      // Older Builder versions stored prefix on the story-info node.
+      const { prefix, ...storyInfo } = data as typeof data & { prefix?: string };
+      data = {
+        ...storyInfo,
+        statusLine: storyInfo.statusLine ?? prefix,
+        storyKey
+      };
     }
 
     node.data = {

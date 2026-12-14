@@ -75,8 +75,8 @@ const StoryInfoNode = memo(function StoryInfoNode({ data, selected, dragging }: 
     data.onChange?.({ ...data, language });
   };
 
-  const updatePrefix = (prefix: string) => {
-    data.onChange?.({ ...data, prefix });
+  const updateStatusLine = (statusLine: string) => {
+    data.onChange?.({ ...data, statusLine });
   };
 
   const updateStoryDataField = <K extends keyof StoryData>(
@@ -213,13 +213,13 @@ const StoryInfoNode = memo(function StoryInfoNode({ data, selected, dragging }: 
       />
 
       <TextInput
-        value={data.prefix}
-        label={t("Prefix")}
+        value={data.statusLine}
+        label={t("Status line")}
         readonly={editingOrDragging}
         deletable={true}
         charLimit={500}
-        onValueChanged={updatePrefix}
-        onDeleted={() => updatePrefix("")}
+        onValueChanged={updateStatusLine}
+        onDeleted={() => updateStatusLine("")}
         onEditStarted={startEdit}
         onEditFinished={finishEdit}
       />

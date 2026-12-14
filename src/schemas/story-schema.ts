@@ -15,6 +15,7 @@ export const storySchema = z.object({
   cover: z.string().optional(),
   language: z.string().optional(),
   startId: z.number(),
+  statusLine: z.string().optional(),
   prefix: z.string().optional(),
   data: storyDataSchema.optional(),
   position: z.array(z.number()).optional(),

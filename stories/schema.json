@@ -31,8 +31,13 @@
       "minItems": 2,
       "maxItems": 2
     },
+    "statusLine": {
+      "type": "string",
+      "description": "Persistent status line rendered above the story, with live state interpolation."
+    },
     "prefix": {
-      "type": "string"
+      "type": "string",
+      "description": "Legacy alias for statusLine. Used only when statusLine is absent."
     },
     "data": {
       "type": "object",

@@ -127,7 +127,7 @@ export function buildStoryGraph(
     cover: story.cover,
     language: story.language,
     startId: story.startId,
-    prefix: story.prefix,
+    statusLine: story.statusLine ?? story.prefix,
     data: story.data,
     storyKey,
     position: story.position,

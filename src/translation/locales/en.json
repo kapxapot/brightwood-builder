@@ -1,4 +1,5 @@
 {
+  "Status line": "Status line",
   "dialogs": {
     "deleteStory": "Are you sure you want to delete the story <0>{{storyName}}</0>? All story data will be lost.",
     "newStory": "Otherwise, all changes to the current story <0>{{storyName}}</0> will be lost.",

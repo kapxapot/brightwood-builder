@@ -29,7 +29,7 @@ export function buildStory(t: Translator, storyGraph: StoryGraph): Story {
     cover: storyData.cover,
     language: storyData.language,
     startId: storyData.startId,
-    prefix: storyData.prefix,
+    statusLine: storyData.statusLine,
     data: storyData.data,
     position: [storyNode.position.x, storyNode.position.y],
     nodes: otherNodes.map(node => {

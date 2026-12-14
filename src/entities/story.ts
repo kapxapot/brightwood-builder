@@ -13,6 +13,8 @@ export type Story = StoryShortcut & {
   cover?: string;
   language?: string;
   startId: number;
+  statusLine?: string;
+  /** @deprecated Legacy import field; use statusLine. */
   prefix?: string;
   data?: StoryData;
   position?: number[];

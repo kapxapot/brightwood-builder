@@ -207,13 +207,13 @@ export function renderStoryText(
     : renderStoryMessage(text, state, gender);
 }
 
-export function renderStoryPrefix(
-  prefix: string | undefined,
+export function renderStoryStatusLine(
+  statusLine: string | undefined,
   state: StoryState,
   gender?: number
 ): string | undefined {
-  return prefix
-    ? renderStoryMessage(prefix, state, gender)
+  return statusLine
+    ? renderStoryMessage(statusLine, state, gender)
     : undefined;
 }
 

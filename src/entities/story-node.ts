@@ -68,7 +68,7 @@ export type StoryInfoGraphNode = BaseGraphNode & {
   cover?: string;
   language?: string;
   startId?: NodeId;
-  prefix?: string;
+  statusLine?: string;
   data?: StoryData;
   storyKey: string;
   onChange?: OnChangeHandler;

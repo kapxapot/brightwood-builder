@@ -10,7 +10,7 @@ The runtime must:
 - apply node/action/link effects during execution
 - evaluate action and redirect conditions from expressions
 - support dynamic state keys and explicit key removal
-- render story text and prefix with `{{...}}` interpolation against current state
+- render story text and the status line with `{{...}}` interpolation against current state
 
 ## Source Of Truth
 
@@ -144,7 +144,7 @@ Rules:
 
 1. Apply `node.entryEffects` to state
 2. Render node text lines with current state interpolation
-3. Render prefix with current state interpolation (preserve existing placement behavior in UI)
+3. Render the top-level `statusLine` above the story with current state interpolation. Accept legacy `prefix` when `statusLine` is absent; if both are present, `statusLine` takes precedence.
 
 ### Action node
 
@@ -195,7 +195,7 @@ Export at least:
 - `createInitialState`
 - `renderStoryMessage`
 - `renderStoryText`
-- `renderStoryPrefix`
+- `renderStoryStatusLine`
 - `evaluateCondition`
 - `applyEntryEffects`
 - `getAvailableActions`
